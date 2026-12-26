@@ -1,0 +1,27 @@
+# Build products and generated UI test captures
+*.exe
+*.dll
+*.pdb
+*.zip
+/kit.ico
+/Home.png
+/Page*.png
+/bin/
+/obj/
+/artifacts/
+
+# Local settings and data
+.vs/
+.idea/
+*.user
+*.suo
+*.log
+.env
+.env.*
+/hosts
+/resources.txt
+/Snapshots/
+/Levels/
+/power-plan.txt
+*.yuyin-off
+*.voxgleam-hold/
