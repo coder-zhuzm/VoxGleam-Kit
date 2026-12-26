@@ -1,0 +1,7 @@
+# Preserve exact bytes across Git for Windows and the GitHub API.
+*.cs -text
+*.ps1 -text
+*.xaml -text
+*.md -text
+.gitignore text eol=lf
+.gitattributes text eol=lf
