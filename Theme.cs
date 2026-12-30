@@ -123,19 +123,22 @@ internal static class Theme {
         var dur = new Duration(TimeSpan.FromMilliseconds(280));
 
         foreach (var kv in palette) {
-            var brush = target.Contains(kv.Key) ? target[kv.Key] as SolidColorBrush : null;
-            if (brush == null || brush.IsFrozen) {
-                Color initial = brush != null ? brush.Color : kv.Value;
-                brush = new SolidColorBrush(initial);
-                target[kv.Key] = brush;
-            }
+            var existing = target.Contains(kv.Key) ? target[kv.Key] as SolidColorBrush : null;
             if (!runAnim) {
-                brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
-                brush.Color = kv.Value;
+                target[kv.Key] = new SolidColorBrush(kv.Value);
             } else {
-                var anim = new ColorAnimation(kv.Value, dur);
-                anim.EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut };
-                brush.BeginAnimation(SolidColorBrush.ColorProperty, anim);
+                Color fromColor = existing != null ? existing.Color : kv.Value;
+                if (existing != null && !existing.IsFrozen) {
+                    var anim = new ColorAnimation(kv.Value, dur);
+                    anim.EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut };
+                    existing.BeginAnimation(SolidColorBrush.ColorProperty, anim);
+                } else {
+                    var fresh = new SolidColorBrush(fromColor);
+                    var anim = new ColorAnimation(fromColor, kv.Value, dur);
+                    anim.EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut };
+                    fresh.BeginAnimation(SolidColorBrush.ColorProperty, anim);
+                    target[kv.Key] = fresh;
+                }
             }
         }
     }
