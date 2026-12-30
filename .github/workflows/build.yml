@@ -26,13 +26,22 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          .\build.ps1 -Test
+          $version = (Get-Content -LiteralPath .\VERSION -Raw).Trim()
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $tagVer = $env:GITHUB_REF_NAME.TrimStart('v')
+            if ($tagVer -ne $version) {
+              Write-Warning "Tag ($($env:GITHUB_REF_NAME)) differs from VERSION ($version); building with tag version $tagVer."
+              $version = $tagVer
+            }
+          }
+          .\build.ps1 -Test -Version $version
 
       - name: Package portable build and record size
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           $utf8 = [Text.UTF8Encoding]::new($false)
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { (Get-Content -LiteralPath .\VERSION -Raw).Trim() }
           $exe = Get-Item -LiteralPath .\VoxGleamKit.exe
           $hash = (Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           $sizeKb = [Math]::Round($exe.Length / 1KB, 2)
@@ -47,8 +56,8 @@ jobs:
           Copy-Item -LiteralPath .\README.md -Destination (Join-Path $zipStage 'README.md')
           Copy-Item -LiteralPath .\docs\guide.md -Destination (Join-Path $zipStage 'docs\guide.md')
 
-          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { $env:GITHUB_SHA.Substring(0, 7) }
-          $zipName = "VoxGleamKit-$tag-win-x64.zip"
+          $label = if ($env:GITHUB_REF_TYPE -eq 'tag') { "v$version" } else { "v$version-$($env:GITHUB_SHA.Substring(0, 7))" }
+          $zipName = "VoxGleamKit-$label-win-x64.zip"
           $zipPath = Join-Path $stage $zipName
           Compress-Archive -Path (Join-Path $zipStage '*') -DestinationPath $zipPath -CompressionLevel Optimal -Force
 
@@ -61,7 +70,7 @@ jobs:
 
           $bt = [char]96
           $summary = @(
-            '### Build Summary'
+            "### Build Summary (${bt}v$version${bt})"
             ''
             '| File | Size | SHA-256 |'
             '| --- | --- | --- |'
@@ -71,6 +80,7 @@ jobs:
           ) -join "`n"
           [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, $summary, $utf8)
 
+          Write-Output "Version: v$version"
           Write-Output "VoxGleamKit.exe: $($exe.Length) bytes ($sizeKb KiB)"
           Write-Output "$($zipName): $($zipItem.Length) bytes ($zipKb KiB)"
 

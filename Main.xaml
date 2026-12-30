@@ -49,7 +49,7 @@
       <StackPanel DockPanel.Dock="Bottom" Margin="10,0,5,18">
         <Border Background="#32504D" Height="1" Margin="0,0,0,16"/>
         <TextBlock Text="余音   /   zhuzm" Foreground="#D6EAE6" FontWeight="SemiBold"/>
-        <TextBlock Text="v0.2.1    ·    Windows x64" Foreground="#98B6AF" FontFamily="Segoe UI" Margin="0,5,0,0" FontSize="12"/>
+        <TextBlock Name="VersionLabel" Text="v26.1230.01    ·    Windows x64" Foreground="#98B6AF" FontFamily="Segoe UI" Margin="0,5,0,0" FontSize="12"/>
       </StackPanel>
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Name="Nav"/></ScrollViewer>
     </DockPanel>

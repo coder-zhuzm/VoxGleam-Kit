@@ -2,7 +2,7 @@
 
 为 Windows 音频工作站打造的便携工具箱。查找丢失的效果器、重建宿主插件列表、恢复录音和播放设置，全部在本机完成。
 
-**Windows 10 / 11 x64** · **C# / WPF** · **.NET Framework 4.8** · **v0.2.1**
+**Windows 10 / 11 x64** · **C# / WPF** · **.NET Framework 4.8** · **v26.1230.01**
 
 [快速开始](#快速开始) · [使用指南](docs/guide.md) · [反馈问题](https://github.com/coder-zhuzm/VoxGleam-Kit/issues)
 

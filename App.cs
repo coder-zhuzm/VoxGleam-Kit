@@ -18,7 +18,6 @@ using Forms=System.Windows.Forms;
 [assembly:AssemblyCompany("余音 / zhuzm")]
 [assembly:AssemblyProduct("VoxGleam Kit")]
 [assembly:AssemblyCopyright("© 2026 余音 / zhuzm")]
-[assembly:AssemblyVersion("0.2.1.0")]
 [assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace Yuyin {
@@ -84,6 +83,9 @@ internal partial class App {
     internal App(Core core){
         C=core;
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml"))Win=(Window)XamlReader.Load(stream);
+        var verAttr=(AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(Assembly.GetExecutingAssembly(),typeof(AssemblyInformationalVersionAttribute));
+        string ver=verAttr!=null&&!String.IsNullOrWhiteSpace(verAttr.InformationalVersion)?verAttr.InformationalVersion:Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+        Txt("VersionLabel").Text="v"+ver+"    ·    Windows x64";
         Win.MaxHeight=SystemParameters.WorkArea.Height;
         Win.MaxWidth=SystemParameters.WorkArea.Width;
         Rows=Get<ListView>("Rows");Edit=Get<TextBox>("Editor");
