@@ -128,13 +128,88 @@ internal partial class App {
         }catch(IOException){}catch(UnauthorizedAccessException){}
         return fallback;
     }
+    static readonly DataTemplate TplResourceCard=ParseTemplate(
+        "<DataTemplate xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" "+
+        "xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">"+
+        "<Border x:Name=\"cardBd\" Background=\"{DynamicResource Surface}\" BorderBrush=\"{DynamicResource Divider}\" "+
+        "BorderThickness=\"1\" CornerRadius=\"14\" Padding=\"14,13\" Margin=\"0,0,10,10\" SnapsToDevicePixels=\"True\">"+
+        "<StackPanel>"+
+        "<DockPanel Margin=\"0,0,0,12\" LastChildFill=\"True\">"+
+        "<Border DockPanel.Dock=\"Left\" Width=\"36\" Height=\"36\" CornerRadius=\"10\" "+
+        "Background=\"{DynamicResource BrandSoft}\" Margin=\"0,0,11,0\" VerticalAlignment=\"Center\">"+
+        "<TextBlock x:Name=\"catIco\" Text=\"&#xE7B8;\" FontFamily=\"Segoe MDL2 Assets\" FontSize=\"15\" "+
+        "Foreground=\"{DynamicResource Brand}\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\"/>"+
+        "</Border>"+
+        "<StackPanel VerticalAlignment=\"Center\">"+
+        "<TextBlock Text=\"{Binding Name}\" FontSize=\"13\" FontWeight=\"SemiBold\" "+
+        "Foreground=\"{DynamicResource TextPrimary}\" TextTrimming=\"CharacterEllipsis\"/>"+
+        "<TextBlock Text=\"{Binding Type}\" FontSize=\"11\" Foreground=\"{DynamicResource TextSecondary}\" "+
+        "Margin=\"0,2,0,0\" TextTrimming=\"CharacterEllipsis\"/>"+
+        "</StackPanel></DockPanel>"+
+        "<DockPanel LastChildFill=\"True\">"+
+        "<Border x:Name=\"modePill\" DockPanel.Dock=\"Right\" Background=\"{DynamicResource BadgeNeutralBg}\" "+
+        "CornerRadius=\"6\" Padding=\"7,2\" Margin=\"8,0,0,0\" VerticalAlignment=\"Center\">"+
+        "<StackPanel Orientation=\"Horizontal\" VerticalAlignment=\"Center\">"+
+        "<TextBlock x:Name=\"modeIco\" Text=\"&#xE8A7;\" FontFamily=\"Segoe MDL2 Assets\" FontSize=\"10\" "+
+        "Foreground=\"{DynamicResource BadgeNeutralText}\" VerticalAlignment=\"Center\" Margin=\"0,1,4,0\"/>"+
+        "<TextBlock x:Name=\"modeTxt\" Text=\"{Binding State}\" FontSize=\"11\" "+
+        "Foreground=\"{DynamicResource BadgeNeutralText}\" VerticalAlignment=\"Center\"/>"+
+        "</StackPanel></Border>"+
+        "<TextBlock Text=\"{Binding Location}\" FontFamily=\"Consolas, Microsoft YaHei UI\" FontSize=\"11\" "+
+        "Foreground=\"{DynamicResource TextSecondary}\" TextTrimming=\"CharacterEllipsis\" "+
+        "VerticalAlignment=\"Center\" ToolTip=\"{Binding Location}\"/>"+
+        "</DockPanel>"+
+        "</StackPanel></Border>"+
+        "<DataTemplate.Triggers>"+
+        "<DataTrigger Binding=\"{Binding Type}\" Value=\"首页推荐\"><Setter TargetName=\"catIco\" Property=\"Text\" Value=\"&#xE734;\"/></DataTrigger>"+
+        "<DataTrigger Binding=\"{Binding Type}\" Value=\"宿主机架\"><Setter TargetName=\"catIco\" Property=\"Text\" Value=\"&#xE7F4;\"/></DataTrigger>"+
+        "<DataTrigger Binding=\"{Binding Type}\" Value=\"插件效果\"><Setter TargetName=\"catIco\" Property=\"Text\" Value=\"&#xE74C;\"/></DataTrigger>"+
+        "<DataTrigger Binding=\"{Binding Type}\" Value=\"声卡驱动\"><Setter TargetName=\"catIco\" Property=\"Text\" Value=\"&#xE7F6;\"/></DataTrigger>"+
+        "<DataTrigger Binding=\"{Binding Type}\" Value=\"常用软件\"><Setter TargetName=\"catIco\" Property=\"Text\" Value=\"&#xE768;\"/></DataTrigger>"+
+        "<DataTrigger Binding=\"{Binding Type}\" Value=\"更多功能\"><Setter TargetName=\"catIco\" Property=\"Text\" Value=\"&#xE7B8;\"/></DataTrigger>"+
+        "<DataTrigger Binding=\"{Binding State}\" Value=\"含直链\">"+
+        "<Setter TargetName=\"modePill\" Property=\"Background\" Value=\"{DynamicResource BrandSoft}\"/>"+
+        "<Setter TargetName=\"modeIco\" Property=\"Text\" Value=\"&#xE896;\"/>"+
+        "<Setter TargetName=\"modeIco\" Property=\"Foreground\" Value=\"{DynamicResource Brand}\"/>"+
+        "<Setter TargetName=\"modeTxt\" Property=\"Foreground\" Value=\"{DynamicResource Brand}\"/>"+
+        "</DataTrigger>"+
+        "<DataTrigger Binding=\"{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListViewItem}}\" Value=\"True\">"+
+        "<Setter TargetName=\"cardBd\" Property=\"BorderBrush\" Value=\"{DynamicResource BrandBorder}\"/>"+
+        "<Setter TargetName=\"cardBd\" Property=\"Background\" Value=\"{DynamicResource RowHover}\"/>"+
+        "</DataTrigger>"+
+        "<DataTrigger Binding=\"{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListViewItem}}\" Value=\"True\">"+
+        "<Setter TargetName=\"cardBd\" Property=\"BorderBrush\" Value=\"{DynamicResource Brand}\"/>"+
+        "<Setter TargetName=\"cardBd\" Property=\"Background\" Value=\"{DynamicResource SelectionSurface}\"/>"+
+        "</DataTrigger>"+
+        "</DataTemplate.Triggers></DataTemplate>");
+
     void ResourcesPage(){
-        var cols=((GridView)Rows.View).Columns;
-        cols[0].Header="名称";cols[1].Header="分类";cols[2].Header="方式";cols[3].Header="网址";
-        var group=new ComboBox{ItemsSource=Catalog.Types,SelectedIndex=0,Width=116,Padding=new Thickness(8,7,8,7),Margin=new Thickness(0,0,8,0)};
-        var q=new TextBox{Width=145,Padding=new Thickness(7),Margin=new Thickness(0,0,8,0),ToolTip="搜索名称与网址"};
-        PanelOf("Toolbar").Children.Add(group);PanelOf("Toolbar").Children.Add(Text("搜索  ",13,"#35564F"));PanelOf("Toolbar").Children.Add(q);
-        Tool("编辑目录",()=>{
+        SetSideVisible(false);
+        SetRowsCardGrid(3,TplResourceCard);
+
+        var searchWrap=new Grid{Width=200,Margin=new Thickness(0,0,10,4),VerticalAlignment=VerticalAlignment.Center};
+        var q=new TextBox{Width=200,Padding=new Thickness(30,7,10,7),ToolTip="搜索名称与网址"};
+        var qIcon=Icon("\uE721","TextSecondary",12);
+        qIcon.HorizontalAlignment=HorizontalAlignment.Left;
+        qIcon.Margin=new Thickness(11,1,0,0);
+        qIcon.IsHitTestVisible=false;
+        var qHint=Text("搜索资源名称",12,"TextSecondary");
+        qHint.HorizontalAlignment=HorizontalAlignment.Left;
+        qHint.Margin=new Thickness(31,0,0,0);
+        qHint.IsHitTestVisible=false;
+        searchWrap.Children.Add(q);
+        searchWrap.Children.Add(qIcon);
+        searchWrap.Children.Add(qHint);
+        PanelOf("Toolbar").Children.Add(searchWrap);
+
+        var segBorder=new Border{CornerRadius=new CornerRadius(10),Padding=new Thickness(3),BorderThickness=new Thickness(1),Margin=new Thickness(0,0,8,4),VerticalAlignment=VerticalAlignment.Center};
+        BindBg(segBorder,"SurfaceSubtle");
+        segBorder.SetResourceReference(Border.BorderBrushProperty,"Divider");
+        var segWrap=new WrapPanel{VerticalAlignment=VerticalAlignment.Center};
+        segBorder.Child=segWrap;
+        PanelOf("Toolbar").Children.Add(segBorder);
+
+        ToolRight("编辑目录",()=>{
             if(Core.IsLinked(CatalogFile))throw new IOException("不能打开链接文件。");
             if(!File.Exists(CatalogFile)){
                 Directory.CreateDirectory(DataDir);
@@ -149,24 +224,52 @@ internal partial class App {
                 }
             }
             ShellTool("notepad.exe","\""+CatalogFile+"\"");
-        });
-        Tool("刷新",()=>Go(8));Tool("下载目录",()=>Explore("shell:Downloads"));
-        Do("打开网页 / 网盘",OpenResource,true);Do("下载直链",DownloadFile);
-        Do("取消下载",()=>{if(download!=null)download.Cancel();else Say("当前没有下载任务");});
-        Do("复制链接",()=>{Clipboard.SetText(Selected().Location);Say("已复制网页地址");});
-        Do("作者主页",()=>Visit(Branding("# 主页=","https://github.com/coder-zhuzm")));
+        },false,"\uE70F");
+        ToolRight("下载目录",()=>Explore("shell:Downloads"),false,"\uE838");
+        ToolRight("刷新",()=>Go(8),false,"\uE72C");
+
+        Do("打开网页 / 网盘",OpenResource,true,"\uE8A7");
+        Do("下载直链",DownloadFile,false,"\uE896");
+        Do("取消下载",()=>{if(download!=null)download.Cancel();else Say("当前没有下载任务");},false,"\uE711");
+        Do("复制链接",()=>{Clipboard.SetText(Selected().Location);Say("已复制网页地址");Toast("已复制网页地址");},false,"\uE8C8");
+        Do("作者主页",()=>Visit(Branding("# 主页=","https://github.com/coder-zhuzm")),false,"\uE774");
+
         var items=Catalog.Parse(Catalog.Defaults);
         bool problem=false;
         if(File.Exists(CatalogFile))try{
             if(Core.IsLinked(CatalogFile)||new FileInfo(CatalogFile).Length>1024*1024)throw new IOException("目录超过 1 MiB 或为链接文件。");
             items=Catalog.Parse(File.ReadAllLines(CatalogFile,Encoding.UTF8));
         }catch(Exception e){problem=true;Say("临时显示内置目录  ·  "+e.Message);}
+
+        string activeType=Catalog.Types[0];
+        var segButtons=new List<Button>();
         Action apply=()=>{
-            var results=items.Where(x=>(group.SelectedIndex==0||x.Type==(string)group.SelectedItem)&&(x.Name+" "+x.Location).IndexOf(q.Text.Trim(),StringComparison.OrdinalIgnoreCase)>=0).ToList();
+            qHint.Visibility=String.IsNullOrEmpty(q.Text)?Visibility.Visible:Visibility.Collapsed;
+            string keyword=q.Text.Trim();
+            var results=items.Where(x=>(activeType==Catalog.Types[0]||x.Type==activeType)&&(x.Name+" "+x.Location).IndexOf(keyword,StringComparison.OrdinalIgnoreCase)>=0).ToList();
             Fill(results,"没有匹配资源");
+            if(results.Count>0&&Rows.SelectedIndex<0)Rows.SelectedIndex=0;
+            SetTableFoot("共 "+results.Count+" 项","内置条目均为网页 · 可通过编辑目录添加直链");
             if(!problem)Say("共 "+results.Count+" 项   ·   内置条目均为网页。用「编辑目录」添加自己的直链。");
         };
-        group.SelectionChanged+=(s,e)=>apply();q.TextChanged+=(s,e)=>apply();apply();
+
+        for(int i=0;i<Catalog.Types.Length;i++){
+            string cat=Catalog.Types[i];
+            Button seg=null;
+            seg=SegBtn(cat,()=>{
+                activeType=cat;
+                for(int j=0;j<segButtons.Count;j++){
+                    SetSegActive(segButtons[j],Object.Equals(segButtons[j].Tag,activeType));
+                }
+                apply();
+            },i==0);
+            seg.Tag=cat;
+            segButtons.Add(seg);
+            segWrap.Children.Add(seg);
+        }
+
+        q.TextChanged+=(s,e)=>apply();
+        apply();
     }
     void Visit(string target){
         var url=Catalog.Link(target);
@@ -192,6 +295,7 @@ internal partial class App {
                     Say("正在连接…");download.CancelAfter(TimeSpan.FromMinutes(90));
                     await Catalog.Fetch(uri,target,download.Token,msg=>Say("下载中   ·   "+msg));
                     Say("已下载   ·   "+target);
+                    Toast("文件已下载："+Path.GetFileName(target));
                 }catch(Exception){if(!download.IsCancellationRequested)throw;Say("下载已取消");}
                 finally{download=null;}
             }

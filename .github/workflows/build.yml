@@ -94,6 +94,14 @@ jobs:
             ${{ runner.temp }}/voxgleam-dist/SHA256SUMS.txt
           if-no-files-found: error
 
+      - name: Upload WPF regression screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoxGleamKit-wpf-screenshots
+          path: ci-shots/**/*.png
+          if-no-files-found: error
+          retention-days: 14
+
   release:
     name: Publish GitHub Release
     needs: build

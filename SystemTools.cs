@@ -25,42 +25,60 @@ internal partial class App {
     static void Explore(string location){
         Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),"\""+location+"\""){UseShellExecute=true});
     }
-    void Section(string title,string[] options,Action[] operations){
-        var group=new Border{Style=(Style)Win.FindResource("card"),Margin=new Thickness(0,0,4,10),Padding=new Thickness(13,10,8,6)};
+    void Section(string title,string[] options,string[] glyphs,Action[] operations){
+        var group=new Border{Margin=new Thickness(0,0,2,12),Padding=new Thickness(18,16,10,10)};
+        group.SetResourceReference(FrameworkElement.StyleProperty,"CardBorder");
         var panel=new StackPanel();
-        var h=Text(title,13,"#185548",true);h.Margin=new Thickness(3,0,0,6);panel.Children.Add(h);
+        var h=Text(title,14,"TextPrimary",true);h.Margin=new Thickness(2,0,0,12);panel.Children.Add(h);
         var grid=new UniformGrid{Columns=4};
         for(int i=0;i<options.Length;i++){
-            var b=Btn(options[i],operations[i]);
-            b.Padding=new Thickness(2,8,2,8);b.Margin=new Thickness(0,0,6,5);
-            b.Background=ColorOf("#EDF4F1");b.Foreground=ColorOf("#1F5149");
-            grid.Children.Add(b);
+            Action op=operations[i];
+            string glyph=glyphs!=null&&i<glyphs.Length?glyphs[i]:"\uE713";
+            var tile=new Button{
+                Padding=new Thickness(12,10,12,10),
+                Margin=new Thickness(0,0,8,8),
+                MinHeight=42,
+                HorizontalContentAlignment=HorizontalAlignment.Left,
+                VerticalContentAlignment=VerticalAlignment.Center
+            };
+            tile.SetResourceReference(FrameworkElement.StyleProperty,"SubtleBtn");
+            var row=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
+            var ico=Icon(glyph,"Brand",15);
+            ico.Margin=new Thickness(0,1,9,0);
+            var lbl=Text(options[i],13,"TextPrimary");
+            lbl.TextTrimming=TextTrimming.CharacterEllipsis;
+            row.Children.Add(ico);
+            row.Children.Add(lbl);
+            tile.Content=row;
+            tile.ToolTip=options[i];
+            tile.Click+=(s,e)=>Run(op);
+            grid.Children.Add(tile);
         }
         panel.Children.Add(grid);group.Child=panel;PanelOf("Utility").Children.Add(group);
     }
     void SystemPage(){
         PanelOf("Utility").Children.Clear();
-        Section("声音与录音",new[]{"声音设置","音量合成器","混音器选项","麦克风权限","重启音频服务","Studio 优先级","系统通道","设备管理器"},
+        Section("声音与录音",
+            new[]{"声音设置","音量合成器","混音器选项","麦克风权限","重启音频服务","Studio 优先级","系统通道","设备管理器"},
+            new[]{"\uE767","\uE9E9","\uE9E9","\uE720","\uE72C","\uE7F4","\uE767","\uE713"},
             new Action[]{()=>ShellTool("mmsys.cpl"),()=>ShellTool("sndvol.exe"),()=>ShellTool("ms-settings:apps-volume"),()=>ShellTool("ms-settings:privacy-microphone"),RestartAudio,Priority,()=>Go(9),()=>ShellTool("devmgmt.msc")});
-        Section("性能与桌面",new[]{"高性能 / 还原","电源和睡眠","右键菜单管理","刷新资源管理器","任务管理器","控制面板","应用和功能","系统设置"},
+        Section("性能与桌面",
+            new[]{"高性能 / 还原","电源和睡眠","右键菜单管理","刷新资源管理器","任务管理器","控制面板","应用和功能","系统设置"},
+            new[]{"\uE7E8","\uE7E8","\uE8FD","\uE72C","\uE7F4","\uE713","\uE7B8","\uE713"},
             new Action[]{PowerPlan,()=>ShellTool("ms-settings:powersleep"),ContextMenuMode,RefreshShell,()=>ShellTool("taskmgr.exe"),()=>ShellTool("control.exe"),()=>ShellTool("ms-settings:appsfeatures"),()=>ShellTool("ms-settings:about")});
-        Section("网络与权限",new[]{"程序联网控制","防火墙管理","网络适配器","安全中心","用户账户控制","注册表编辑器","宿主连接","高级防火墙"},
+        Section("网络与权限",
+            new[]{"程序联网控制","防火墙管理","网络适配器","安全中心","用户账户控制","注册表编辑器","宿主连接","高级防火墙"},
+            new[]{"\uE968","\uEA18","\uE839","\uEA18","\uEA18","\uE8FD","\uE968","\uEA18"},
             new Action[]{ProgramRules,()=>ShellTool("firewall.cpl"),()=>ShellTool("ncpa.cpl"),()=>ShellTool("ms-settings:windowsdefender"),()=>ShellTool("UserAccountControlSettings.exe"),()=>ShellTool("regedit.exe"),()=>Go(6),()=>ShellTool("WF.msc")});
-        Section("常用目录",new[]{"此电脑","临时文件","程序数据","下载目录"},
+        Section("常用目录",
+            new[]{"此电脑","临时文件","程序数据","下载目录"},
+            new[]{"\uE7F4","\uE838","\uE838","\uE896"},
             new Action[]{()=>Explore("shell:MyComputerFolder"),()=>Explore(Path.GetTempPath().TrimEnd('\\')),()=>Explore(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)),()=>Explore("shell:Downloads")});
         Get<ScrollViewer>("UtilityScroll").ScrollToTop();
         Say("涉及权限、安全与网卡的开关由 Windows 确认。录音期间请勿重启音频服务。");
     }
     internal int Choice(string heading,string prompt,params string[] choices){
-        var p=new StackPanel{Margin=new Thickness(23)};
-        var w=new Window{Owner=Win,Title=heading,Width=486,SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,Content=p,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=ColorOf("#F6F9F8"),FontFamily=Win.FontFamily,FontSize=13};
-        var t=Text(prompt,14,"#244E44");t.TextWrapping=TextWrapping.Wrap;t.Margin=new Thickness(0,0,0,16);t.LineHeight=23;p.Children.Add(t);
-        int answer=-1;
-        for(int i=0;i<=choices.Length;i++){
-            int which=i;var b=Btn(i==choices.Length?"取消":choices[i],()=>{answer=which;w.Close();},i==0);
-            b.IsCancel=i==choices.Length;b.Margin=new Thickness(0,3,0,3);p.Children.Add(b);
-        }
-        w.ShowDialog();return answer>=choices.Length?-1:answer;
+        return Motion.ShowChoice(Win,heading,prompt,choices);
     }
     void Priority(){
         var names=new[]{"Studio One","Studio Pro","Fender Studio Pro"};

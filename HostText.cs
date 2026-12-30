@@ -1,10 +1,13 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Net;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 namespace Yuyin {
 internal sealed class HostText {
     internal const int Limit=1024*1024;
@@ -67,7 +70,15 @@ internal sealed class HostText {
 internal partial class App {
     HostText host;
     void HostsPage(){
-        Tool("重新载入",()=>Go(5));Tool("查看备份",()=>Go(4));
+        SetMainCardChrome(true);
+        SetBanner("保存前自动创建快照并检查外部修改。请只添加可信记录，不内置屏蔽名单。",true);
+        SetSideVisible(true);
+        Get<UIElement>("EditorHost").Visibility=Visibility.Visible;
+        Rows.Visibility=Visibility.Collapsed;
+        Get<UIElement>("TableFoot").Visibility=Visibility.Collapsed;
+
+        Tool("重新加载",()=>Go(5),false,"\uE72C");
+
         Edit.IsReadOnly=true;host=null;loading=true;
         try{
             Edit.Clear();
@@ -75,18 +86,58 @@ internal partial class App {
             host=new HostText(Core.Read(C.Hosts));
             Edit.Text=host.Display;
             Edit.IsReadOnly=!admin;
+            UpdateLineNumbers();
         }finally{loading=false;}
-        Do("备份并保存",SaveHosts,true);
-        PanelOf("Actions").Children[0].IsEnabled=admin;
-        Txt("Info").Text=C.Hosts+"    ·    "+host.Format+"    ·    "+host.Original.Length+" 字节";
+
+        PanelOf("ToolbarRight").Children.Add(Badge(host.Format.ToUpperInvariant()+" · "+host.Original.Length+" B","SurfaceSubtle","TextSecondary",false));
+
+        var ep=Txt("EditorPath");if(ep!=null)ep.Text=C.Hosts;
+        var em=Txt("EditorMeta");if(em!=null)em.Text=admin?"管理员模式 · 可编辑":"普通权限 · 只读预览";
+        var efl=Txt("EditorFootLeft");if(efl!=null)efl.Text="文本编辑器 · "+host.Format;
+        var efr=Txt("EditorFootRight");if(efr!=null)efr.Text=admin?"已同步原编码":"只读模式";
+
+        var kv=new List<KeyValuePair<string,string>>{
+            new KeyValuePair<string,string>("编码",host.Format),
+            new KeyValuePair<string,string>("大小",host.Original.Length+" 字节"),
+            new KeyValuePair<string,string>("权限",admin?"管理员":"普通权限（只读）"),
+            new KeyValuePair<string,string>("备份","保存前自动创建")
+        };
         if(host.Count>0){
-            Tool("定位空字符",FindMarker);
-            Txt("Info").Text+="\n第 "+host.Line+" 行起发现 "+host.Count+" 个空字符，显示为 "+host.Marker+" 。未修改的标记会原样保留。";
-            Do("将所选空字符改为空格",ReplaceMarker);
+            kv.Add(new KeyValuePair<string,string>("空字符","第 "+host.Line+" 行起共 "+host.Count+" 处"));
+        }
+        UIElement[] sideBtns=admin
+            ? new UIElement[]{Btn("查看备份",()=>Go(4),false,"\uE81C")}
+            : new UIElement[]{
+                Btn("提升权限",()=>{
+                    var elevateBtn=Get<Button>("Elevate");
+                    if(elevateBtn!=null&&elevateBtn.IsEnabled){
+                        elevateBtn.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                    }
+                },false,"\uEA18"),
+                Btn("查看备份",()=>Go(4),false,"\uE81C")
+            };
+        SetSideCard("文件状态","hosts",C.Hosts,"\uE70F",kv,null,sideBtns);
+
+        var info=Txt("Info");
+        info.Text=C.Hosts+"    ·    "+host.Format+"    ·    "+host.Original.Length+" 字节";
+        if(host.Count>0){
+            Tool("定位空字符",FindMarker,false,"\uE721");
+            var tbRep=Btn("将所选空字符改为空格",ReplaceMarker,false,"\uE8FD");
+            tbRep.IsEnabled=admin;
+            PanelOf("Toolbar").Children.Add(tbRep);
+            info.Text+="\n第 "+host.Line+" 行起发现 "+host.Count+" 个空字符，显示为 "+host.Marker+" 。未修改的标记会原样保留。";
+        }
+        info.Visibility=Visibility.Visible;
+
+        Do("备份并保存",SaveHosts,true,"\uE74E");
+        PanelOf("Actions").Children[0].IsEnabled=admin;
+        if(host.Count>0){
+            Do("将所选空字符改为空格",ReplaceMarker,false,"\uE8FD");
             PanelOf("Actions").Children[1].IsEnabled=admin;
             Edit.Select(Edit.Text.IndexOf(host.Marker,StringComparison.Ordinal),host.Marker.Length);
             if(Edit.LineCount>=host.Line)Edit.ScrollToLine(host.Line-1);
         }
+        SetActionHint(admin?"保存前将自动创建快照":"需管理员权限 · 保存前确认",!admin);
         Say(admin?"检查记录后再保存。定位和编辑不会自动改写系统文件。":"只读模式   ·   请用右上角的管理员按钮重开后编辑");
     }
     void FindMarker(){
@@ -101,7 +152,7 @@ internal partial class App {
     internal void ReplaceMarker(){
         if(Edit.IsReadOnly||host==null)return;
         if(Edit.SelectedText!=host.Marker){FindMarker();return;}
-        Edit.SelectedText=" ";Edit.Focus();Say("已在编辑区替换为一个空格，尚未写入系统文件。");
+        Edit.SelectedText=" ";Edit.Focus();Say("已在编辑区替换为一个空格，尚未写入系统文件。");Toast("已在编辑区将空字符改为空格");
     }
     void SaveHosts(){
         if(!admin||host==null)return;
@@ -110,7 +161,7 @@ internal partial class App {
         if(host.Original.SequenceEqual(bytes)){dirty=false;Say("内容没有变化");return;}
         string note=host.Count>0?"\n原文件含 "+host.Count+" 个空字符，本次将保留 "+host.Number(Edit.Text)+" 个。":"";
         if(!Confirm("将先备份再更新系统 Hosts。请核对域名和 IP 地址。"+note+"\n确定保存？"))return;
-        C.SaveHosts(host.Original,bytes);dirty=false;Go(5);Say("Hosts 已保存，可从备份记录恢复。");
+        C.SaveHosts(host.Original,bytes);dirty=false;Go(5);Say("Hosts 已保存，可从备份记录恢复。");Toast("Hosts 已备份并保存");
     }
 }
 }

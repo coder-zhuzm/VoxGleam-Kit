@@ -58,26 +58,91 @@ internal sealed class Inventory {
 }
 internal partial class App {
     void CleanupPage(){
-        var inv=Inventory.ForPC(C);
-        var all=inv.Scan();
-        var cols=((GridView)Rows.View).Columns;cols[0].Header="目录";cols[1].Header="来源";cols[2].Header="操作范围";
-        Action<int> show=k=>{
-            var items=all.Where(x=>k==0||k==1&&x.Type=="Waves"||k==2&&x.Key=="held"||k==3&&x.State=="可隔离").ToList();
-            Fill(items,"此分类下未发现匹配目录。");
-            Say(items.Count+" 个目录   ·   目录存在不代表可以删除。请先核对听感、预设和工程。");
+        SetBanner("仅可隔离明确标记的用户配置。厂商安装目录、共享数据、预设仅供查看。", true);
+        ResetRowsToTable(
+            new[] { "目录", "分类", "状态", "位置" },
+            new double[] { 165, 92, 92, 290 },
+            false,
+            true);
+
+        var inv = Inventory.ForPC(C);
+        var all = inv.Scan();
+
+        detailBuilder = item => {
+            if (item == null) {
+                SetSideCard(
+                    "目录详情",
+                    "未选择目录",
+                    "点击列表行查看详情",
+                    "\uE8B7",
+                    null,
+                    null,
+                    null,
+                    "隔离只是改名，不删除目录。恢复遇同名路径时停止。");
+                return;
+            }
+            var kvs = new List<KeyValuePair<string, string>> {
+                new KeyValuePair<string, string>("分类", item.Type),
+                new KeyValuePair<string, string>("状态", item.State)
+            };
+            SetSideCard(
+                "目录详情",
+                item.Name,
+                item.Type,
+                "\uE8B7",
+                kvs,
+                item.Location,
+                new System.Windows.UIElement[] { Btn("打开目录", OpenFolder, false, "\uE838") },
+                "隔离只是改名，不删除目录。恢复遇同名路径时停止。");
         };
-        Tool("全部目录",()=>show(0));Tool("Waves",()=>show(1));Tool("可隔离",()=>show(3));Tool("已隔离",()=>show(2));Tool("刷新",()=>Go(10));
-        Do("打开目录",OpenFolder,true);
-        Do("隔离 / 恢复配置",()=>{
-            var item=Selected();
-            if(item.State=="仅查看")throw new IOException("只允许处理标明可隔离的用户配置。");
+
+        var segBox = new Border {
+            Padding = new System.Windows.Thickness(3),
+            CornerRadius = new System.Windows.CornerRadius(10),
+            Margin = new System.Windows.Thickness(0, 0, 8, 0),
+            VerticalAlignment = System.Windows.VerticalAlignment.Center
+        };
+        segBox.SetResourceReference(System.Windows.FrameworkElement.StyleProperty, "SubtleCard");
+        var segPanel = new StackPanel { Orientation = Orientation.Horizontal };
+        int[] filterKeys = { 0, 1, 3, 2 };
+        string[] filterNames = { "全部目录", "Waves", "可隔离", "已隔离" };
+        var segButtons = new Button[filterKeys.Length];
+
+        Action<int> show = k => {
+            for (int j = 0; j < filterKeys.Length; j++) {
+                SetSegActive(segButtons[j], filterKeys[j] == k);
+            }
+            var items = all.Where(x => k == 0 || k == 1 && x.Type == "Waves" || k == 2 && x.Key == "held" || k == 3 && x.State == "可隔离").ToList();
+            Fill(items, "此分类下未发现匹配目录。");
+            SetTableFoot("共 " + items.Count + " 项", "仅检查本机目录");
+            Say(items.Count + " 个目录   ·   目录存在不代表可以删除。请先核对听感、预设和工程。");
+        };
+
+        for (int i = 0; i < filterKeys.Length; i++) {
+            int key = filterKeys[i];
+            segButtons[i] = SegBtn(filterNames[i], () => show(key), i == 0);
+            segPanel.Children.Add(segButtons[i]);
+        }
+        segBox.Child = segPanel;
+        PanelOf("Toolbar").Children.Add(segBox);
+        ToolRight("刷新", () => Go(10), false, "\uE72C");
+
+        Do("隔离 / 恢复配置", () => {
+            var item = Selected();
+            if (item.State == "仅查看") throw new IOException("只允许处理标明可隔离的用户配置。");
             C.CheckClosed("cleanup");
-            if(Core.Running(new[]{"WavesLocalServer","WavesPluginServer","Waves Central","COSMOS"}).Any()&&item.Type=="Waves")throw new IOException("请先退出 Waves 应用和服务。");
-            if(!Confirm(item.Location+"\n\n"+(item.Key=="held"?"恢复原目录名称？":"当前用户的整个目录会被改名隔离，可能影响同厂商多个插件和预设。若原目录重新生成，恢复时不会覆盖。请确认已退出相关应用。")))return;
-            inv.Move(item);Go(10);Say("目录已改名，未删除文件。");
-        });
-        Do("停用插件",()=>Go(1));Do("系统卸载",()=>ShellTool("ms-settings:appsfeatures"));
-        Do("Waves 说明",()=>Visit("https://www.waves.com/support/how-to-uninstall-waves-products"));show(0);
+            if (Core.Running(new[] { "WavesLocalServer", "WavesPluginServer", "Waves Central", "COSMOS" }).Any() && item.Type == "Waves") throw new IOException("请先退出 Waves 应用和服务。");
+            if (!Confirm(item.Location + "\n\n" + (item.Key == "held" ? "恢复原目录名称？" : "当前用户的整个目录会被改名隔离，可能影响同厂商多个插件和预设。若原目录重新生成，恢复时不会覆盖。请确认已退出相关应用。"))) return;
+            inv.Move(item);
+            Go(10);
+            Say("目录已改名，未删除文件。");
+            Toast("目录已改名，未删除文件");
+        }, true, "\uE74D");
+        Do("停用插件", () => Go(1), false, "\uE74C");
+        Do("系统卸载", () => ShellTool("ms-settings:appsfeatures"), false, "\uE8A7");
+        Do("Waves 说明", () => Visit("https://www.waves.com/support/how-to-uninstall-waves-products"), false, "\uE8A7");
+
+        show(0);
     }
 }
 }

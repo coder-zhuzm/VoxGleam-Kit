@@ -33,10 +33,25 @@ internal class Tests {
         try{a();}catch(IOException){stopped=true;}catch(InvalidDataException){stopped=true;}
         Check(stopped,label);
     }
-    static void Render(Window w,string file){
+    static int CountButtons(DependencyObject node){
+        if(node==null)return 0;
+        int count=node is Button?1:0;
+        foreach(object child in LogicalTreeHelper.GetChildren(node)){
+            var dep=child as DependencyObject;
+            if(dep!=null)count+=CountButtons(dep);
+        }
+        return count;
+    }
+    static void Render(Window w,string file,int width=1400,int height=900){
+        string dir=Path.GetDirectoryName(file);
+        if(!String.IsNullOrEmpty(dir))Directory.CreateDirectory(dir);
+        foreach(string viewName in new[]{"HomeScroll","UtilityScroll","CustomScroll","Detail"}){
+            var el=w.FindName(viewName) as UIElement;
+            if(el!=null)Motion.FadeSlideIn(el,1.0,0,0);
+        }
         var grid=(FrameworkElement)w.Content;
-        grid.Measure(new Size(994,647));grid.Arrange(new Rect(0,0,994,647));grid.UpdateLayout();
-        var bmp=new RenderTargetBitmap(994,647,96,96,PixelFormats.Pbgra32);bmp.Render(grid);
+        grid.Measure(new Size(width,height));grid.Arrange(new Rect(0,0,width,height));grid.UpdateLayout();
+        var bmp=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);bmp.Render(grid);
         var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
         using(var s=File.Create(file))encoder.Save(s);
     }
@@ -179,7 +194,10 @@ internal class Tests {
         var app=new Application();
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         var ui=new App(core);
-        Render(ui.Win,"Home.png");
+        var verLabel=(TextBlock)ui.Win.FindName("VersionLabel");
+        Check(verLabel.Text.StartsWith("v",StringComparison.Ordinal)&&verLabel.Text.Contains(ui.VersionText)&&!verLabel.Text.Contains("0.2.1"),"dynamic version label");
+        ui.Win.Width=1400;ui.Win.Height=900;ui.UpdateResponsiveLayout();
+        Render(ui.Win,"Home.png",1400,900);
         string profileFile=Path.Combine(ui.DataDir,"resources.txt");
         Put(profileFile,"# 公告=test");
         Check(ui.Branding("# 公告=","default")=="test","local announcement");
@@ -187,13 +205,23 @@ internal class Tests {
         for(int i=1;i<=10;i++){
             ui.Go(i);
             var nav=((Panel)ui.Win.FindName("Nav")).Children.OfType<Button>().Single(b=>(int)b.Tag==i);
-            Check(nav.Background.ToString().EndsWith("265047"),"active navigation "+i);
+            Check(nav.Background.ToString().EndsWith("28534A"),"active navigation "+i);
             if(i==1){
                 for(int k=0;k<200&&ui.Rows.Items.Count==0;k++){
                     Thread.Sleep(10);
                     Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));
                 }
                 Check(ui.Rows.Items.Count==5,"async plugin list");
+                ui.search.Text="WaveShell";
+                ui.SetTheme(true,false);
+                Check(ui.IsDark&&ui.PageIndex==1&&ui.search.Text=="WaveShell","dark switch preserves plugins page and search");
+                Check(ui.Win.FindResource("AppBackground").ToString().EndsWith("141A1B")&&nav.Background.ToString().EndsWith("28443C"),"dark theme brushes active");
+                Check(Theme.LoadPreference(ui.DataDir),"dark theme preference persisted");
+                ui.SetTheme(false,false);
+                Check(!ui.IsDark&&ui.PageIndex==1&&ui.search.Text=="WaveShell","light switch preserves plugins search");
+                Check(ui.Win.FindResource("AppBackground").ToString().EndsWith("F7F8F4")&&nav.Background.ToString().EndsWith("28534A"),"light theme brushes restored");
+                Check(!Theme.LoadPreference(ui.DataDir),"light theme preference persisted");
+                ui.search.Text="";
             }
             if(ui.Rows.Items.Count>0)ui.Rows.SelectedIndex=0;
             if(i==5){
@@ -203,15 +231,75 @@ internal class Tests {
                 bool locked=editor.IsReadOnly;editor.IsReadOnly=false;
                 ui.ReplaceMarker();
                 Check(editor.Text.Contains("test end")&&Core.Read(core.Hosts).SequenceEqual(exampleBytes),"repair in editor only");
+                string editedHosts=editor.Text;
+                Check(ui.dirty,"hosts dirty state set");
+                ui.SetTheme(true,false);
+                Check(ui.IsDark&&ui.PageIndex==5&&editor.Text==editedHosts&&ui.dirty,"dark switch preserves hosts editor and dirty state");
+                ui.SetTheme(false,false);
+                Check(!ui.IsDark&&ui.PageIndex==5&&editor.Text==editedHosts&&ui.dirty,"light switch preserves hosts editor and dirty state");
                 editor.IsReadOnly=locked;
                 typeof(App).GetField("dirty",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).SetValue(ui,false);
             }
-            if(i==7)Check(((StackPanel)ui.Win.FindName("Utility")).Children.Count==4,"system tool groups");
+            if(i==7){
+                var utility=(StackPanel)ui.Win.FindName("Utility");
+                Check(utility.Children.Count==4,"system tool groups");
+                Check(CountButtons(utility)==28,"system tool 28 items");
+            }
             if(i==8)Check(ui.Rows.Items.Count==24,"catalog rendered");
             if(i==9)Console.WriteLine("Endpoints: "+ui.Rows.Items.Count);
-            Render(ui.Win,"Page"+i+".png");
+            ui.Win.Width=1400;ui.Win.Height=900;ui.UpdateResponsiveLayout();
+            Render(ui.Win,"Page"+i+".png",1400,900);
             Check(((TextBlock)ui.Win.FindName("Heading")).Text.Length>0,"render "+i);
         }
+        string[] pageSlugs={
+            "00-home","01-plugins","02-scan-reset","03-players","04-backups",
+            "05-hosts","06-network","07-system","08-resources","09-audio","10-cleanup"
+        };
+        var shotFiles=new System.Collections.Generic.List<string>();
+        string shotsRoot="ci-shots";
+        Directory.CreateDirectory(Path.Combine(shotsRoot,"light"));
+        Directory.CreateDirectory(Path.Combine(shotsRoot,"dark"));
+        var toastHost=ui.Win.FindName("ToastHost") as UIElement;
+        if(toastHost!=null)toastHost.Visibility=Visibility.Collapsed;
+        for(int p=0;p<pageSlugs.Length;p++){
+            ui.SetTheme(false,false);
+            ui.Go(p);
+            if(p==1){
+                for(int k=0;k<200&&ui.Rows.Items.Count==0;k++){
+                    Thread.Sleep(10);
+                    Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));
+                }
+            }
+            if(ui.Rows.Items.Count>0)ui.Rows.SelectedIndex=0;
+            ui.Win.Width=1400;ui.Win.Height=900;ui.UpdateResponsiveLayout();
+            string lightPath=Path.Combine(shotsRoot,"light",pageSlugs[p]+".png");
+            Render(ui.Win,lightPath,1400,900);
+            shotFiles.Add(lightPath);
+            ui.SetTheme(true,false);
+            var darkNav=((Panel)ui.Win.FindName("Nav")).Children.OfType<Button>().Single(b=>(int)b.Tag==p);
+            Check(darkNav.Background.ToString().EndsWith("28443C"),"dark active navigation "+p);
+            ui.Win.Width=1400;ui.Win.Height=900;ui.UpdateResponsiveLayout();
+            string darkPath=Path.Combine(shotsRoot,"dark",pageSlugs[p]+".png");
+            Render(ui.Win,darkPath,1400,900);
+            shotFiles.Add(darkPath);
+        }
+        ui.SetTheme(false,false);
+        ui.Go(0);
+        ui.Win.Width=900;ui.Win.Height=596;ui.UpdateResponsiveLayout();
+        string narrowHome=Path.Combine(shotsRoot,"narrow-home.png");
+        Render(ui.Win,narrowHome,900,596);
+        shotFiles.Add(narrowHome);
+        ui.Go(1);
+        for(int k=0;k<200&&ui.Rows.Items.Count==0;k++){
+            Thread.Sleep(10);
+            Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));
+        }
+        if(ui.Rows.Items.Count>0)ui.Rows.SelectedIndex=0;
+        ui.Win.Width=900;ui.Win.Height=596;ui.UpdateResponsiveLayout();
+        string narrowPlugins=Path.Combine(shotsRoot,"narrow-plugins.png");
+        Render(ui.Win,narrowPlugins,900,596);
+        shotFiles.Add(narrowPlugins);
+        Check(shotFiles.Count==24&&shotFiles.All(f=>File.Exists(f)&&new FileInfo(f).Length>1000),"24 WPF screenshots captured");
         ui.Win.Close();
         Console.WriteLine("OK "+n);
         return 0;
