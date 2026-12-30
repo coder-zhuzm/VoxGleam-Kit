@@ -19,6 +19,7 @@ using Forms=System.Windows.Forms;
 [assembly:AssemblyProduct("VoxGleam Kit")]
 [assembly:AssemblyCopyright("© 2026 余音 / zhuzm")]
 [assembly:AssemblyVersion("0.2.1.0")]
+[assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace Yuyin {
 internal partial class App {

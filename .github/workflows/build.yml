@@ -1,0 +1,148 @@
+name: Build and Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build & Test (Windows x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and run regression tests
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          .\build.ps1 -Test
+
+      - name: Package portable build and record size
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $utf8 = [Text.UTF8Encoding]::new($false)
+          $exe = Get-Item -LiteralPath .\VoxGleamKit.exe
+          $hash = (Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $sizeKb = [Math]::Round($exe.Length / 1KB, 2)
+
+          $stage = Join-Path $env:RUNNER_TEMP 'voxgleam-dist'
+          $zipStage = Join-Path $env:RUNNER_TEMP 'voxgleam-zip'
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          New-Item -ItemType Directory -Path (Join-Path $zipStage 'docs') -Force | Out-Null
+
+          Copy-Item -LiteralPath $exe.FullName -Destination (Join-Path $stage 'VoxGleamKit.exe')
+          Copy-Item -LiteralPath $exe.FullName -Destination (Join-Path $zipStage 'VoxGleamKit.exe')
+          Copy-Item -LiteralPath .\README.md -Destination (Join-Path $zipStage 'README.md')
+          Copy-Item -LiteralPath .\docs\guide.md -Destination (Join-Path $zipStage 'docs\guide.md')
+
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { $env:GITHUB_SHA.Substring(0, 7) }
+          $zipName = "VoxGleamKit-$tag-win-x64.zip"
+          $zipPath = Join-Path $stage $zipName
+          Compress-Archive -Path (Join-Path $zipStage '*') -DestinationPath $zipPath -CompressionLevel Optimal -Force
+
+          $zipItem = Get-Item -LiteralPath $zipPath
+          $zipHash = (Get-FileHash -LiteralPath $zipItem.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipKb = [Math]::Round($zipItem.Length / 1KB, 2)
+
+          $sumsContent = "$hash  VoxGleamKit.exe`n$zipHash  $zipName`n"
+          [IO.File]::WriteAllText((Join-Path $stage 'SHA256SUMS.txt'), $sumsContent, $utf8)
+
+          $bt = [char]96
+          $summary = @(
+            '### Build Summary'
+            ''
+            '| File | Size | SHA-256 |'
+            '| --- | --- | --- |'
+            "| ${bt}VoxGleamKit.exe${bt} | $($exe.Length) bytes ($sizeKb KiB) | ${bt}$hash${bt} |"
+            "| ${bt}$zipName${bt} | $($zipItem.Length) bytes ($zipKb KiB) | ${bt}$zipHash${bt} |"
+            ''
+          ) -join "`n"
+          [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, $summary, $utf8)
+
+          Write-Output "VoxGleamKit.exe: $($exe.Length) bytes ($sizeKb KiB)"
+          Write-Output "$($zipName): $($zipItem.Length) bytes ($zipKb KiB)"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoxGleamKit-win-x64
+          path: |
+            ${{ runner.temp }}/voxgleam-dist/VoxGleamKit.exe
+            ${{ runner.temp }}/voxgleam-dist/VoxGleamKit-*.zip
+            ${{ runner.temp }}/voxgleam-dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: VoxGleamKit-win-x64
+          path: dist
+
+      - name: Create or update GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $utf8 = [Text.UTF8Encoding]::new($false)
+          $tag = $env:GITHUB_REF_NAME
+          $exe = Get-Item -LiteralPath .\dist\VoxGleamKit.exe
+          $zip = Get-Item -LiteralPath .\dist\VoxGleamKit-*.zip | Select-Object -First 1
+          $sums = ([IO.File]::ReadAllText((Resolve-Path .\dist\SHA256SUMS.txt).Path, $utf8)).Trim()
+          $sizeKb = [Math]::Round($exe.Length / 1KB, 2)
+          $zipKb = [Math]::Round($zip.Length / 1KB, 2)
+          $bt = [char]96
+          $fence = "$bt$bt$bt"
+
+          $notes = @(
+            '### 便携版下载（Windows 10 / 11 x64，依赖系统自带 .NET Framework 4.8）'
+            ''
+            "- 单文件可执行程序：${bt}VoxGleamKit.exe${bt}（$($exe.Length) 字节 / $sizeKb KiB）"
+            "- 含说明文档便携包：${bt}$($zip.Name)${bt}（$($zip.Length) 字节 / $zipKb KiB）"
+            ''
+            '#### SHA-256 校验值'
+            "${fence}text"
+            $sums
+            $fence
+            ''
+          ) -join "`n"
+
+          $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          [IO.File]::WriteAllText($notesFile, $notes, $utf8)
+
+          $repo = $env:GITHUB_REPOSITORY
+          $prevEap = $ErrorActionPreference
+          $ErrorActionPreference = 'Continue'
+          gh release view $tag --repo $repo *> $null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = $prevEap
+
+          if ($exists) {
+            gh release upload $tag $exe.FullName $zip.FullName .\dist\SHA256SUMS.txt --repo $repo --clobber
+            if ($LASTEXITCODE -ne 0) { throw 'Release upload failed' }
+            gh release edit $tag --repo $repo --notes-file $notesFile
+            if ($LASTEXITCODE -ne 0) { throw 'Release edit failed' }
+          } else {
+            gh release create $tag $exe.FullName $zip.FullName .\dist\SHA256SUMS.txt --repo $repo --title "VoxGleam Kit $tag" --notes-file $notesFile
+            if ($LASTEXITCODE -ne 0) { throw 'Release create failed' }
+          }

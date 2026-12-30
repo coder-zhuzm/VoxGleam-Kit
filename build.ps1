@@ -36,7 +36,7 @@ $g.Dispose()
 $canvas.Dispose()
 $bg.Dispose()
 $stroke.Dispose()
-$refs=@('/nologo','/optimize+','/platform:x64','/utf8output','/resource:Main.xaml,Main.xaml','/r:System.Xaml.dll','/r:System.ServiceProcess.dll','/r:System.Net.Http.dll','/r:Microsoft.CSharp.dll','/r:System.Windows.Forms.dll',"/r:$framework\WPF\WindowsBase.dll","/r:$framework\WPF\PresentationCore.dll","/r:$framework\WPF\PresentationFramework.dll")
+$refs=@('/nologo','/optimize+','/platform:x64','/utf8output','/win32manifest:app.manifest','/resource:Main.xaml,Main.xaml','/r:System.Xaml.dll','/r:System.ServiceProcess.dll','/r:System.Net.Http.dll','/r:Microsoft.CSharp.dll','/r:System.Windows.Forms.dll',"/r:$framework\WPF\WindowsBase.dll","/r:$framework\WPF\PresentationCore.dll","/r:$framework\WPF\PresentationFramework.dll")
 & $csc @refs /target:winexe /win32icon:kit.ico /out:VoxGleamKit.exe App.cs Core.cs Network.cs HostText.cs SystemTools.cs Catalog.cs Audio.cs Cleanup.cs
 if($LASTEXITCODE){throw 'Build failed'}
 if($Test){
