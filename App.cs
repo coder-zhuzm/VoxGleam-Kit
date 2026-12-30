@@ -351,8 +351,10 @@ internal partial class App {
 
         var sidebarCol = Get<ColumnDefinition>("SidebarCol");
         if (sidebarCol != null) {
-            sidebarCol.Width = new GridLength(w < 1100 ? 192 : 224);
+            sidebarCol.Width = new GridLength(w < 960 ? 184 : w < 1100 ? 196 : 224);
         }
+
+        UpdateHomeResponsiveLayout(w);
 
         var sideCard = Get<Border>("SideCard");
         var sideCol = Get<ColumnDefinition>("SideCol");
@@ -367,21 +369,12 @@ internal partial class App {
         }
 
         sideCard.Visibility = Visibility.Visible;
-        if (w < 960) {
-            Grid.SetRow(sideCard, 1);
-            Grid.SetColumn(sideCard, 0);
-            sideCard.Margin = new Thickness(0, 12, 0, 0);
-            sideCard.MaxHeight = 220;
-            sideCol.Width = new GridLength(0);
-            sideRow.Height = GridLength.Auto;
-        } else {
-            Grid.SetRow(sideCard, 0);
-            Grid.SetColumn(sideCard, 1);
-            sideCard.Margin = new Thickness(14, 0, 0, 0);
-            sideCard.MaxHeight = Double.PositiveInfinity;
-            sideCol.Width = new GridLength(w < 1100 ? 236 : 284);
-            sideRow.Height = new GridLength(0);
-        }
+        Grid.SetRow(sideCard, 0);
+        Grid.SetColumn(sideCard, 1);
+        sideCard.Margin = new Thickness(w < 960 ? 10 : 14, 0, 0, 0);
+        sideCard.MaxHeight = Double.PositiveInfinity;
+        sideCol.Width = new GridLength(w < 960 ? 224 : w < 1100 ? 244 : 284);
+        sideRow.Height = new GridLength(0);
     }
 
     internal void UpdateLineNumbers() {
@@ -481,7 +474,8 @@ internal partial class App {
     internal Button Btn(string title, Action action, bool primary = false, string glyph = null) {
         var b = new Button {
             Content = BuildButtonContent(title, glyph),
-            VerticalAlignment = VerticalAlignment.Center
+            VerticalAlignment = VerticalAlignment.Center,
+            MinHeight = 36
         };
         b.SetResourceReference(FrameworkElement.StyleProperty, primary ? "PrimaryBtn" : "SecondaryBtn");
         if (action != null) {
@@ -838,6 +832,8 @@ internal partial class App {
             panel.Children.Add(note);
         }
 
+        var infoTxt = Txt("Info");
+        if (infoTxt != null) infoTxt.Visibility = Visibility.Collapsed;
         SetSideVisible(true);
     }
 

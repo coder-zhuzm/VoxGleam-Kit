@@ -49,7 +49,11 @@ internal class Tests {
             var el=w.FindName(viewName) as UIElement;
             if(el!=null)Motion.FadeSlideIn(el,1.0,0,0);
         }
+        Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.Loaded,new Action(()=>{}));
         var grid=(FrameworkElement)w.Content;
+        grid.InvalidateMeasure();
+        grid.Measure(new Size(width,height));grid.Arrange(new Rect(0,0,width,height));grid.UpdateLayout();
+        Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.Render,new Action(()=>{}));
         grid.Measure(new Size(width,height));grid.Arrange(new Rect(0,0,width,height));grid.UpdateLayout();
         var bmp=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);bmp.Render(grid);
         var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));

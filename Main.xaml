@@ -142,10 +142,14 @@
 
           <!-- Context Banner -->
           <Border x:Name="Banner" Grid.Row="0" Style="{DynamicResource BannerWarning}" Visibility="Collapsed" Margin="0,0,0,12">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock x:Name="BannerIcon" Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Warning}" VerticalAlignment="Center" Margin="0,1,8,0"/>
-              <TextBlock x:Name="BannerText" Foreground="{DynamicResource Warning}" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center"/>
-            </StackPanel>
+            <Grid VerticalAlignment="Center">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock x:Name="BannerIcon" Grid.Column="0" Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Warning}" VerticalAlignment="Top" Margin="0,2,8,0"/>
+              <TextBlock x:Name="BannerText" Grid.Column="1" Foreground="{DynamicResource Warning}" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </Grid>
           </Border>
 
           <!-- Toolbar Row -->
@@ -197,13 +201,16 @@
                     </Grid.RowDefinitions>
 
                     <Border Grid.Row="0" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1" Padding="14,9" CornerRadius="13,13,0,0">
-                      <DockPanel>
-                        <TextBlock x:Name="EditorMeta" DockPanel.Dock="Right" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                          <TextBlock Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,1,7,0"/>
-                          <TextBlock x:Name="EditorPath" Foreground="{DynamicResource TextSecondary}" FontFamily="Consolas, Microsoft YaHei UI" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                        </StackPanel>
-                      </DockPanel>
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto"/>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,1,7,0"/>
+                        <TextBlock x:Name="EditorPath" Grid.Column="1" Foreground="{DynamicResource TextSecondary}" FontFamily="Consolas, Microsoft YaHei UI" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="EditorMeta" Grid.Column="2" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                      </Grid>
                     </Border>
 
                     <Grid Grid.Row="1">
@@ -225,20 +232,28 @@
                     </Grid>
 
                     <Border Grid.Row="2" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="14,8" CornerRadius="0,0,13,13">
-                      <DockPanel>
-                        <TextBlock x:Name="EditorFootRight" DockPanel.Dock="Right" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="EditorFootLeft" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center"/>
-                      </DockPanel>
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="EditorFootLeft" Grid.Column="0" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="EditorFootRight" Grid.Column="1" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                      </Grid>
                     </Border>
                   </Grid>
                 </Grid>
 
                 <!-- Table Footer -->
                 <Border x:Name="TableFoot" Grid.Row="1" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="16,9">
-                  <DockPanel>
-                    <TextBlock x:Name="TableFootRight" DockPanel.Dock="Right" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TableFootLeft" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center"/>
-                  </DockPanel>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TableFootLeft" Grid.Column="0" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TableFootRight" Grid.Column="1" HorizontalAlignment="Right" Margin="16,0,0,0" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                  </Grid>
                 </Border>
               </Grid>
             </Border>
@@ -255,27 +270,34 @@
           </Grid>
 
           <!-- Bottom Action Bar -->
-          <Border x:Name="ActionBar" Grid.Row="3" Margin="0,12,0,0" Style="{DynamicResource CardBorder}" Padding="14,10">
-            <DockPanel VerticalAlignment="Center">
-              <StackPanel x:Name="ActionHintBox" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+          <Border x:Name="ActionBar" Grid.Row="3" Margin="0,12,0,0" Style="{DynamicResource CardBorder}" Padding="14,10" MinHeight="58">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <WrapPanel x:Name="Actions" Grid.Column="0" VerticalAlignment="Center"/>
+              <StackPanel x:Name="ActionHintBox" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
                 <TextBlock x:Name="ActionHintIcon" FontFamily="Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Margin="0,1,5,0" Visibility="Collapsed"/>
                 <TextBlock x:Name="ActionHint" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center"/>
               </StackPanel>
-              <WrapPanel x:Name="Actions" VerticalAlignment="Center"/>
-            </DockPanel>
+            </Grid>
           </Border>
         </Grid>
       </Grid>
 
       <!-- Row 3: Bottom Status Bar -->
       <Border Grid.Row="3" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="24,0">
-        <DockPanel VerticalAlignment="Center">
-          <TextBlock DockPanel.Dock="Right" Text="Windows x64   ·   WPF" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontFamily="Segoe UI" VerticalAlignment="Center" Margin="16,0,0,0"/>
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <Ellipse Fill="#2A9A78" Width="6" Height="6" Margin="0,1,8,0" VerticalAlignment="Center"/>
-            <TextBlock x:Name="Status" Foreground="{DynamicResource TextSecondary}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-          </StackPanel>
-        </DockPanel>
+        <Grid VerticalAlignment="Center">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <Ellipse Grid.Column="0" Fill="#2A9A78" Width="6" Height="6" Margin="0,1,8,0" VerticalAlignment="Center"/>
+          <TextBlock x:Name="Status" Grid.Column="1" Foreground="{DynamicResource TextSecondary}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="2" Text="Windows x64   ·   WPF" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontFamily="Segoe UI" VerticalAlignment="Center" Margin="16,0,0,0"/>
+        </Grid>
       </Border>
 
       <!-- Non-Destructive Toast Overlay -->

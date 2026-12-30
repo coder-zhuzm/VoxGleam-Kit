@@ -17,6 +17,30 @@ namespace Yuyin {
 internal partial class App {
     Button pluginRescanBtn;
     TextBlock pluginSelCountText;
+    Grid homeLowerGrid;
+    Border homeLeftCard;
+    StackPanel homeRightStack;
+
+    void UpdateHomeResponsiveLayout(double w) {
+        if (homeLowerGrid == null || homeLeftCard == null || homeRightStack == null) return;
+        if (w < 1040) {
+            homeLowerGrid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+            homeLowerGrid.ColumnDefinitions[1].Width = new GridLength(0);
+            Grid.SetRow(homeLeftCard, 0);
+            Grid.SetColumn(homeLeftCard, 0);
+            homeLeftCard.Margin = new Thickness(0, 0, 0, 14);
+            Grid.SetRow(homeRightStack, 1);
+            Grid.SetColumn(homeRightStack, 0);
+        } else {
+            homeLowerGrid.ColumnDefinitions[0].Width = new GridLength(1.06, GridUnitType.Star);
+            homeLowerGrid.ColumnDefinitions[1].Width = new GridLength(1.0, GridUnitType.Star);
+            Grid.SetRow(homeLeftCard, 0);
+            Grid.SetColumn(homeLeftCard, 0);
+            homeLeftCard.Margin = new Thickness(0, 0, 14, 0);
+            Grid.SetRow(homeRightStack, 0);
+            Grid.SetColumn(homeRightStack, 1);
+        }
+    }
 
     static readonly Style HeroCtaBtnStyle = (Style)XamlReader.Parse(
         "<Style xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" TargetType=\"Button\">" +
@@ -359,10 +383,12 @@ internal partial class App {
         summaryCard.Child = summaryGrid;
         root.Children.Add(summaryCard);
 
-        // 3. Two-Column Lower Grid
+        // 3. Responsive Two-Column Lower Grid
         var lower = new Grid();
         lower.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.06, GridUnitType.Star) });
         lower.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
+        lower.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        lower.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         // Left Column: Common Tools + System Tools
         var leftCard = new Border {
@@ -588,6 +614,11 @@ internal partial class App {
 
         Grid.SetColumn(rightStack, 1);
         lower.Children.Add(rightStack);
+
+        homeLowerGrid = lower;
+        homeLeftCard = leftCard;
+        homeRightStack = rightStack;
+        UpdateHomeResponsiveLayout(Win.ActualWidth > 0 ? Win.ActualWidth : Win.Width);
 
         root.Children.Add(lower);
         home.Children.Add(root);
